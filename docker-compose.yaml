@@ -1,0 +1,43 @@
+# Local run of the whole pipeline:   docker compose up --build
+# Open http://localhost:8080 (the login password is printed once in the container logs).
+#
+# Credentials are NEVER baked into the image. They come from:
+#   - .env                      (AWS keys, Snowflake account/user, sheet IDs, alert webhook ...)
+#   - two key files mounted read-only (paths taken from .env, so use ABSOLUTE paths there)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 5s
+      retries: 10
+
+  airflow:
+    build: .
+    image: ${AIRFLOW_IMAGE:-cdebite-airflow:local}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      # inside the container the key files live here (overrides the host paths from .env)
+      SNOWFLAKE_PRIVATE_KEY_PATH: /run/secrets/snowflake_key.p8
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google_sa.json
+    volumes:
+      - ${SNOWFLAKE_PRIVATE_KEY_PATH}:/run/secrets/snowflake_key.p8:ro
+      - ${GOOGLE_APPLICATION_CREDENTIALS}:/run/secrets/google_sa.json:ro
+    ports:
+      - "8071:8080"
+    command: standalone
+
+volumes:
+  airflow-db:
