@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: stg_s3_app_events
+    description: "One row per app event (de-duplicated) with event_properties unpacked and a funnel_step number."
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: session_id
+        data_tests: [not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres_users')
+                field: user_id
+      - name: order_id
+        description: "Only populated on order_placed events."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_postgres_orders')
+                field: order_id
+      - name: restaurant_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_postgres_restaurants')
+                field: restaurant_id
+      - name: event_name
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["app_opened", "restaurant_viewed", "item_added", "checkout_started", "order_placed"]
+      - name: funnel_step
+        data_tests: [not_null]
+      - name: event_timestamp
+        data_tests: [not_null]
+      - name: promo_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["WELCOME15", "SAVE20", "LUNCH10", "VIP25", "WEEKEND5"]
+              config:
+                severity: warn
+      - name: device_platform
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["android", "ios", "web"]
+      - name: cart_value
+        description: "From event_properties. NULL means the JSON was missing or malformed."
+        data_tests: [not_null]
+      - name: item_count
+        data_tests: [not_null]
+
+  - name: stg_s3_driver_gps_pings
+    description: "One row per GPS ping (duplicates removed, first received wins)."
+    columns:
+      - name: ping_id
+        data_tests: [unique, not_null]
+      - name: courier_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres_couriers')
+                field: courier_id
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres_orders')
+                field: order_id
+      - name: ping_timestamp
+        data_tests: [not_null]
+      - name: courier_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["delivering", "delivered"]

@@ -1,0 +1,99 @@
+version: 2
+
+models:
+  - name: stg_gsheets_courier_shifts_incentives
+    description: "One row per courier shift with typed times and pay rates."
+    columns:
+      - name: shift_id
+        data_tests: [unique, not_null]
+      - name: courier_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres_couriers')
+                field: courier_id
+      - name: shift_start_at
+        description: "NULL means the text could not be parsed (unexpected format)."
+        data_tests: [not_null]
+      - name: shift_end_at
+        data_tests: [not_null]
+      - name: base_hourly_rate
+        data_tests: [not_null]
+      - name: peak_bonus_per_order
+        data_tests: [not_null]
+      - name: vehicle_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["scooter", "bicycle", "motorcycle"]
+
+  - name: stg_gsheets_marketing_campaigns_promos
+    description: "One row per promo code with its campaign rules."
+    columns:
+      - name: promo_code
+        data_tests: [unique, not_null]
+      - name: campaign_promo_id
+        data_tests: [unique, not_null]
+      - name: discount_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["percentage", "fixed_amount"]
+      - name: discount_value
+        data_tests: [not_null]
+      - name: start_date
+        data_tests: [not_null]
+      - name: end_date
+        data_tests: [not_null]
+
+  - name: stg_gsheets_restaurant_commission_contracts
+    description: "Commission contracts per restaurant with effective dates (several per restaurant over time)."
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+      - name: restaurant_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres_restaurants')
+                field: restaurant_id
+      - name: commission_pct
+        data_tests: [not_null]
+      - name: onboarding_fee
+        data_tests: [not_null]
+      - name: effective_from
+        data_tests: [not_null]
+      - name: effective_to
+        data_tests: [not_null]
+
+  - name: stg_gsheets_support_refunds_disputes
+    description: "One row per support ticket (refund/dispute) raised against an order."
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: "About a third of tickets reference orders that do not exist in Postgres (source-data defect, reported as a finding)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres_orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["cold_food", "wrong_order", "missing_item", "late_delivery"]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["approved", "pending"]
+      - name: refund_amount
+        data_tests: [not_null]
+      - name: created_at
+        data_tests: [not_null]

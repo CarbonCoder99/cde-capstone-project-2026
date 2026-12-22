@@ -1,0 +1,32 @@
+name: "cdebite_dbt"
+version: "1.0.0"
+config-version: 2
+
+profile: cdebite_dbt
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# Business assumptions live here so they are visible, documented and easy to tune.
+vars:
+  local_timezone: "Europe/Lisbon"   # all CDEBite cities are in Portugal; source timestamps are UTC
+  peak_demand_ratio: 1.3            # an hour is "peak" if its order volume is >= 1.3x the average hour
+  late_threshold_minutes: 40        # a delivered order is "late" if placed -> delivered takes longer
+  prep_overrun_minutes: 5           # restaurant is blamed if prep exceeded its usual time by more than this
+  slow_transit_minutes: 20          # courier is blamed if pickup -> delivery took longer than this
+  min_shift_match_rate: 0.9         # warn if fewer delivered orders than this match a courier shift
+
+models:
+  cdebite_dbt:
+    staging:
+      +materialized: view
+      +schema: STAGING
+    intermediate:
+      +materialized: view
+      +schema: INTERMEDIATE
+    marts:
+      +materialized: table
+      +schema: MARTS

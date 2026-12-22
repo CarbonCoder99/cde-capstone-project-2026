@@ -1,0 +1,37 @@
+version: 2
+
+# The raw tables created by the Airflow loader (python -m cdebite.loaders.snowflake_raw).
+# They are append-by-partition: the same business key can appear in several load dates, so
+# staging models pick the latest version. Raw data is never edited.
+sources:
+  - name: raw
+    schema: RAW
+    description: "Untouched copies of the source data with load metadata (_batch_id, _loaded_at, _source_system, _source_object, _load_date)."
+    tables:
+      - name: postgres_users
+        description: "Supabase users. Incremental extract on updated_at."
+      - name: postgres_restaurants
+        description: "Supabase restaurants. Full daily snapshot."
+      - name: postgres_couriers
+        description: "Supabase couriers. Full daily snapshot."
+      - name: postgres_orders
+        description: "Supabase orders. Incremental extract on updated_at."
+      - name: postgres_order_items
+        description: "Supabase order lines. Append-only on created_at."
+      - name: postgres_payments
+        description: "Supabase payment ATTEMPTS (retries create extra rows). Incremental on updated_at."
+      - name: s3_app_events
+        description: "App clickstream events (Parquet in S3)."
+      - name: s3_driver_gps_pings
+        description: "Courier GPS pings (Parquet in S3). Contains duplicate pings."
+      - name: gsheets_courier_shifts_incentives
+        description: "Courier shifts with hourly rate and peak bonus (Google Sheet, all text)."
+      - name: gsheets_marketing_campaigns_promos
+        description: "Marketing campaigns and promo codes (Google Sheet, all text)."
+      - name: gsheets_restaurant_commission_contracts
+        description: "Restaurant commission contracts with effective dates (Google Sheet, all text)."
+      - name: gsheets_support_refunds_disputes
+        description: "Support refund and dispute tickets (Google Sheet, all text)."
+    # every raw table must carry its load metadata
+    config:
+      tags: ["raw"]

@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: int_hourly_demand
+    description: "Orders per local hour of day, with a data-derived is_peak_hour flag."
+    columns:
+      - name: hour_of_day
+        data_tests: [unique, not_null]
+
+  - name: int_order_timings
+    description: "Minutes spent in each stage of an order (acceptance, preparation, transit, total)."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_order_payments
+    description: "One row per order summarising its payment attempts."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_order_commission
+    description: "The commission contract and amount that applies to each order, chosen by the order's local date."
+    columns:
+      - name: order_id
+        description: "Must be unique: more than one row would mean overlapping contracts double-count commission."
+        data_tests: [unique, not_null]
+      - name: contract_id
+        description: "NULL means no contract covered the order date, which would silently drop commission."
+        data_tests: [not_null]
+
+  - name: int_order_courier_cost
+    description: "Courier cost per DELIVERED order, priced from the shift worked at pickup (or a flagged fallback rate)."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: courier_cost
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: int_order_refunds
+    description: "Approved and pending refund amounts per order."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_order_gps
+    description: "GPS tracking summary per order."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]

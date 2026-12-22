@@ -1,0 +1,140 @@
+version: 2
+
+models:
+  # ----------------------------- dimensions -----------------------------
+  - name: dim_date
+    description: "Calendar for 2026."
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_user
+    description: "Customers. Contains no name, email or phone: only a hashed email and the email domain."
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: email_hash
+        data_tests: [unique, not_null]
+
+  - name: dim_restaurant
+    description: "Restaurants with their current commission terms."
+    columns:
+      - name: restaurant_id
+        data_tests: [unique, not_null]
+      - name: current_commission_rate
+        data_tests: [not_null]
+
+  - name: dim_courier
+    description: "Couriers (no personal contact data)."
+    columns:
+      - name: courier_id
+        data_tests: [unique, not_null]
+
+  - name: dim_promo
+    description: "Promo codes with campaign rules from the marketing sheet."
+    columns:
+      - name: promo_code
+        data_tests: [unique, not_null]
+
+  # ------------------------------- facts --------------------------------
+  - name: fct_orders
+    description: >
+      One row per order. Money measures: commission_amount (restaurant commission on the food subtotal,
+      using the contract in force on the local order date), courier_cost (minutes on the road x the
+      hourly rate of the shift worked, plus a peak bonus), approved_refund_amount.
+      contribution_margin = commission + delivery fee - discount - courier cost - approved refunds,
+      for delivered orders only. delay_driver gives each late delivery one primary cause.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_user')", field: user_id}
+      - name: restaurant_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_restaurant')", field: restaurant_id}
+      - name: courier_id
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_courier')", field: courier_id}
+      - name: promo_code
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_promo')", field: promo_code}
+      - name: placed_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_day}
+      - name: city
+        data_tests: [not_null]
+      - name: delay_driver
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["on_time", "no_shift_coverage", "restaurant_prep", "courier_transit", "peak_congestion", "other"]
+      - name: contribution_margin
+        description: "NULL for orders that are not delivered (no revenue recognised yet)."
+
+  - name: fct_order_items
+    description: "One row per order line."
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('fct_orders')", field: order_id}
+
+  - name: fct_payments
+    description: "One row per payment attempt. Use fct_orders.amount_settled for revenue, not this table."
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('fct_orders')", field: order_id}
+
+  - name: fct_courier_shifts
+    description: "One row per courier shift: pay versus delivery time (idle_cost = base pay for non-delivery time)."
+    columns:
+      - name: shift_id
+        data_tests: [unique, not_null]
+      - name: courier_id
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_courier')", field: courier_id}
+
+  - name: fct_sessions
+    description: "One row per app session with the furthest funnel step reached."
+    columns:
+      - name: session_id
+        data_tests: [unique, not_null]
+
+  # ------------------------------- marts --------------------------------
+  - name: mart_order_profitability_daily
+    description: "Net contribution margin by local order date, city and cuisine (delivered orders)."
+  - name: mart_delivery_performance_daily
+    description: "Stage durations, late rate and primary delay driver by date, city, cuisine and peak/off-peak."
+  - name: mart_promo_performance
+    description: "Per promo code: acquisition, repeat-customer rate, discount cost and margin, compared with a NO_PROMO baseline."
+    columns:
+      - name: promo_code
+        data_tests: [unique, not_null]
+  - name: mart_funnel_daily
+    description: "App funnel by session date, device and city, plus post-checkout leakage."
+  - name: mart_restaurant_performance
+    description: "Restaurant scorecard."
+    columns:
+      - name: restaurant_id
+        data_tests: [unique, not_null]
+  - name: mart_courier_performance
+    description: "Courier scorecard: pay, idle cost and utilisation versus delivery performance."
+    columns:
+      - name: courier_id
+        data_tests: [unique, not_null]

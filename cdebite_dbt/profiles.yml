@@ -1,0 +1,18 @@
+# Safe to commit: every value comes from environment variables, nothing secret is written here.
+# Locally:  set -a; source ../.env; set +a   (from the dbt/ folder), then run dbt.
+cdebite_dbt:
+  target: prod
+  outputs:
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      # dbt uses the TRANSFORMER role (reads RAW, builds STAGING/INTERMEDIATE/MARTS)
+      role: "{{ env_var('DBT_SNOWFLAKE_ROLE', 'CDEBITE_TRANSFORMER') }}"
+      database: CDEBITE
+      warehouse: CDEBITE_WH
+      schema: STAGING
+      threads: 4
+      client_session_keep_alive: false
+      query_tag: cdebite_dbt
