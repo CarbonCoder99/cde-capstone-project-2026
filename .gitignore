@@ -1,0 +1,94 @@
+# =============================================================================
+# SECRETS & CREDENTIALS: never commit these. If one is ever committed, ignoring it
+# afterwards is NOT enough: rotate the secret, then clean the git history.
+# =============================================================================
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+*.key
+id_rsa*
+service_account*.json
+*-credentials.json
+credentials*.json
+gcp-*.json
+*.pub
+.snowsql/
+connections.toml
+
+# =============================================================================
+# TERRAFORM: state can contain secrets; tfvars and backend.hcl are account-specific.
+# NOTE: .terraform.lock.hcl IS committed on purpose (it pins provider versions).
+# =============================================================================
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+*.tfvars.json
+!example.tfvars
+backend.hcl
+override.tf
+override.tf.json
+*_override.tf
+crash.log
+crash.*.log
+
+# =============================================================================
+# DBT: build artefacts. profiles.yml is NOT ignored: ours reads everything from
+# env vars (env_var()) and contains no secrets, so it can be committed.
+# =============================================================================
+target/
+dbt_packages/
+dbt_internal_packages/
+.user.yml
+logs/
+
+# =============================================================================
+# AIRFLOW (local docker-compose runtime files)
+# =============================================================================
+airflow/logs/
+airflow/airflow.db
+airflow/*.pid
+airflow/standalone_admin_password.txt
+docker-compose.override.yml
+
+# =============================================================================
+# DATA: never commit extracted or sample data (it holds personal details)
+# =============================================================================
+profiling_output/
+/data/
+*.parquet
+*.xlsx
+*.xls
+
+# =============================================================================
+# PYTHON
+# =============================================================================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# =============================================================================
+# EDITORS / OS / MISC
+# =============================================================================
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+~$*
