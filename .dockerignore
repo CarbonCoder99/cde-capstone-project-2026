@@ -1,0 +1,23 @@
+# Keep secrets, state and clutter OUT of the image
+.git
+.github
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+*.key
+service_account*.json
+terraform/
+profiling_output/
+tests/
+scripts/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
