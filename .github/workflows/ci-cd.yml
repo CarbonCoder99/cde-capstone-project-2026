@@ -1,0 +1,67 @@
+name: ci-cd
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  # ------------------------------ CI ----------------------------------
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Validate the dbt project (parse only, no warehouse connection)
+        working-directory: dbt
+        env:
+          SNOWFLAKE_ACCOUNT: ci-placeholder
+          SNOWFLAKE_USER: ci-placeholder
+          SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/ci_dummy_key.p8
+        run: |
+          openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out /tmp/ci_dummy_key.p8 -nocrypt
+          dbt parse
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive terraform
+
+  # ------------------------------ CD ----------------------------------
+  build-and-push:
+    needs: lint-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/waziri-cdebite-airflow:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/waziri-cdebite-airflow:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
