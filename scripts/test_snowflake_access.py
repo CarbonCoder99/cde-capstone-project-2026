@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """End-to-end check of the Snowflake identity + grants built by Terraform.
 
 Logs in as the Airflow service user (key-pair auth) and proves least privilege:
