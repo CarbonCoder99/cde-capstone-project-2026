@@ -1,0 +1,33 @@
+name: Docker Image CD
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+
+  build-and-push:
+    needs: lint-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+  
+      - uses: docker/setup-buildx-action@v3
+  
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+  
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            0 : ${{ secrets.DOCKERHUB_USERNAME }}/waziri-cdebite-airflow:latest
+            1 : ${{ secrets.DOCKERHUB_USERNAME }}/waziri-cdebite-airflow:${{ github.sha }}
+          cache-from: type=gha
+           cache-to: type=gha, mode=max
