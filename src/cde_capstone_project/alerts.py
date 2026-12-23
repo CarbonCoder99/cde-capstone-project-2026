@@ -38,7 +38,7 @@ def notify_failure(context: dict) -> None:
     try:
         body = json.dumps({"text": format_message(context)}).encode()
         request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-        urllib.request.urlopen(request, timeout=10)  # noqa: S310 - URL comes from our own config
+        urllib.request.urlopen(request, timeout=10)
         log.info("failure alert sent")
-    except Exception:  # noqa: BLE001 - never let alerting break the pipeline
+    except Exception:
         log.exception("could not send the failure alert")

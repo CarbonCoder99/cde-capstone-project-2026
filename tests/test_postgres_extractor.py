@@ -18,9 +18,9 @@ from cde_capstone_project.extractors.postgres import (
 )
 
 Col = namedtuple("Col", ["name", "type_code"])
-UTC = UTC
-START = datetime(2026, 10, 5, tzinfo=UTC)
-END = datetime(2026, 10, 6, tzinfo=UTC)
+utc = UTC
+START = datetime(2026, 10, 5, tzinfo=utc)
+END = datetime(2026, 10, 6, tzinfo=utc)
 
 # --------------------------------------------------------------------------- #
 # build_query

@@ -14,16 +14,15 @@ Design rules
     fail relationship checks for reasons that are not data problems.
 """
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from airflow.providers.standard.operators.bash import BashOperator
-from airflow.sdk import DAG, task
-from airflow.sdk import CronDataIntervalTimetable
+from airflow.sdk import DAG, CronDataIntervalTimetable, task
 
 from cde_capstone_project.alerts import notify_failure
 
-START = datetime(2026, 10, 1, tzinfo=timezone.utc)
-END = datetime(2026, 11, 1, tzinfo=timezone.utc)  # last day with source data
+START = datetime(2026, 10, 1, tzinfo=UTC)
+END = datetime(2026, 11, 1, tzinfo=UTC)  # last day with source data
 INITIAL_DATE = START.date()
 
 DBT_BIN = os.getenv("DBT_BIN", "/opt/dbt-venv/bin/dbt")
