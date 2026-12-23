@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Read-only discovery of CDEBite's three source systems.
 
 Usage:

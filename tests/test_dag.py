@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("airflow")
 
-from airflow.models import DagBag  # noqa: E402
+from airflow.models import DagBag
 
 DAGS = Path(__file__).resolve().parents[1] / "dags"
 
@@ -27,7 +27,7 @@ def test_dag_has_the_expected_tasks(dag):
 
 
 def test_each_load_waits_for_its_extract_and_dbt_waits_for_all_loads(dag):
-    up = lambda tid: dag.get_task(tid).upstream_task_ids  # noqa: E731
+    up = lambda tid: dag.get_task(tid).upstream_task_ids
     assert up("load_postgres") == {"extract_postgres"}
     assert up("load_s3") == {"extract_s3"}
     assert up("load_gsheets") == {"extract_gsheets"}

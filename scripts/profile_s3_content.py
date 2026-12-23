@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """Profile the CONTENT of the source S3 Parquet files (read-only).
 
 Answers the questions that decide how dbt staging must clean the data:
