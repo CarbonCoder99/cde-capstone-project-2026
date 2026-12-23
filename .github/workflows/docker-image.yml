@@ -30,4 +30,4 @@ jobs:
             0 : ${{ secrets.DOCKERHUB_USERNAME }}/waziri-cdebite-airflow:latest
             1 : ${{ secrets.DOCKERHUB_USERNAME }}/waziri-cdebite-airflow:${{ github.sha }}
           cache-from: type=gha
-           cache-to: type=gha, mode=max
+          cache-to: type=gha, mode=max
