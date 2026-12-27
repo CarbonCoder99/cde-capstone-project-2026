@@ -1,59 +1,70 @@
-name: CD
+name: CI
 
-# Continuous Delivery: builds the Docker image and pushes it to Docker Hub, but ONLY after the
-# CI workflow has succeeded on main. It can also be started by hand from the Actions tab.
-#
-# Required repository secrets (Settings > Secrets and variables > Actions):
-#   DOCKERHUB_USERNAME   your Docker Hub username
-#   DOCKERHUB_TOKEN      a Docker Hub access token (never your password)
+# Continuous Integration: every pull request and every push to main must pass lint, tests,
+# dbt validation, a Terraform format check and a Docker build before the code can be trusted.
 on:
-  workflow_run:
-    workflows: ["CI"]             # must match the `name:` in ci.yml
-    types: [completed]
+  pull_request:
+  push:
     branches: [main]
-  workflow_dispatch:
 
 concurrency:
-  group: cd
-  cancel-in-progress: false       # never interrupt a push that is already running
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true        # a newer push supersedes an older run on the same branch
 
 permissions:
   contents: read
 
 env:
-  IMAGE_NAME: cdebite-airflow
+  DBT_DIR: cdebite_dbt                    # change to cdebite_dbt if your dbt folder has that name
 
 jobs:
-  build-and-push:
-    # run after a successful CI on main, or when started manually
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+  lint-and-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Work out which commit to ship
-        id: vars
-        run: echo "sha=${{ github.event.workflow_run.head_sha || github.sha }}" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
         with:
-          ref: ${{ steps.vars.outputs.sha }}   # exactly the commit CI validated
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Validate the dbt project (parse only, no warehouse connection)
+        working-directory: ${{ env.DBT_DIR }}
+        env:
+          SNOWFLAKE_ACCOUNT: ci-placeholder
+          SNOWFLAKE_USER: ci-placeholder
+          SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/ci_dummy_key.p8
+        run: |
+          openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out /tmp/ci_dummy_key.p8 -nocrypt
+          dbt parse
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive terraform
+
+  # Builds the image WITHOUT pushing it, so a broken Dockerfile is caught before merge.
+  docker-build-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
 
-      - uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and push
+      - name: Build the image (no push)
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.sha }}
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ steps.vars.outputs.sha }}
+          push: false
+          tags: cdebite-airflow:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
