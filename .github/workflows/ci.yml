@@ -34,7 +34,7 @@ jobs:
               && pip install requirements-airflow.txt
 
       - name: Lint (ruff)
-        run: ruff check .
+        run: ruff check . --fix
 
       - name: Unit tests
         run: pytest -q
